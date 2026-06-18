@@ -1,0 +1,101 @@
+service: serverless-video-analysis
+
+frameworkVersion: '3'
+
+provider:
+  name: aws
+  runtime: nodejs18.x
+  region: us-east-1
+  environment:
+    DYNAMODB_TABLE: ${self:service}-${sls:stage}
+    UPLOAD_BUCKET: ${self:service}-uploads-${sls:stage}-${aws:accountId}
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action:
+            - dynamodb:Query
+            - dynamodb:Scan
+            - dynamodb:GetItem
+            - dynamodb:PutItem
+            - dynamodb:UpdateItem
+            - dynamodb:DeleteItem
+          Resource: "arn:aws:dynamodb:${aws:region}:*:table/${self:provider.environment.DYNAMODB_TABLE}"
+        - Effect: Allow
+          Action:
+            - s3:PutObject
+            - s3:GetObject
+          Resource: "arn:aws:s3:::${self:provider.environment.UPLOAD_BUCKET}/*"
+        - Effect: Allow
+          Action:
+            - rekognition:DetectLabels
+            - rekognition:StartLabelDetection
+            - rekognition:GetLabelDetection
+          Resource: "*"
+
+functions:
+  analyzeFrame:
+    handler: handler.analyzeFrame
+    events:
+      - httpApi:
+          path: /analyze-frame
+          method: post
+
+  generateUploadUrl:
+    handler: handler.generateUploadUrl
+    events:
+      - httpApi:
+          path: /upload-url
+          method: get
+
+  processVideoS3:
+    handler: handler.processVideoS3
+    events:
+      - s3:
+          bucket: ${self:provider.environment.UPLOAD_BUCKET}
+          event: s3:ObjectCreated:*
+          existing: true
+          rules:
+            - suffix: .mp4
+
+  getAnalysisResults:
+    handler: handler.getAnalysisResults
+    events:
+      - httpApi:
+          path: /results
+          method: get
+
+resources:
+  Resources:
+    AnalysisDynamoDbTable:
+      Type: 'AWS::DynamoDB::Table'
+      DeletionPolicy: Retain
+      Properties:
+        AttributeDefinitions:
+          - AttributeName: videoId
+            AttributeType: S
+          - AttributeName: timestamp
+            AttributeType: N
+        KeySchema:
+          - AttributeName: videoId
+            KeyType: HASH
+          - AttributeName: timestamp
+            KeyType: RANGE
+        BillingMode: PAY_PER_REQUEST
+        TableName: ${self:provider.environment.DYNAMODB_TABLE}
+
+    UploadBucket:
+      Type: AWS::S3::Bucket
+      Properties:
+        BucketName: ${self:provider.environment.UPLOAD_BUCKET}
+        CorsConfiguration:
+          CorsRules:
+            - AllowedHeaders:
+                - '*'
+              AllowedMethods:
+                - PUT
+                - POST
+                - GET
+              AllowedOrigins:
+                - '*'
+              MaxAge: 3000

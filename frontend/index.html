@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Video Analytics | Serverless</title>
+    <meta name="description" content="AWS Rekognition tabanlı tamamen sunucusuz video ve canlı akış analitik platformu.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script type="module" src="app.js" defer></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar / Navigation -->
+        <nav class="sidebar">
+            <div class="logo">
+                <div class="logo-icon"></div>
+                <h2>VisionAI</h2>
+            </div>
+            <ul class="nav-links">
+                <li class="active" data-target="live-stream-section">
+                    <span class="icon">📷</span> Canlı Analiz
+                </li>
+                <li data-target="vod-section">
+                    <span class="icon">📁</span> Video Analizi
+                </li>
+                <li data-target="history-section">
+                    <span class="icon">📊</span> Geçmiş Sonuçlar
+                </li>
+            </ul>
+        </nav>
+
+        <!-- Main Content Area -->
+        <main class="content">
+            <header class="topbar">
+                <h1>Video Akışı ve İşleme</h1>
+                <div class="status-badge serverless-badge">
+                    <span class="dot pulse"></span> Serverless Active
+                </div>
+            </header>
+
+            <div class="settings-panel">
+                <div class="input-group">
+                    <label for="apiEndpoint">API Gateway URL</label>
+                    <input type="text" id="apiEndpoint" placeholder="https://xxxxxx.execute-api.us-east-1.amazonaws.com" />
+                    <small>Deploy sonrası ekrana gelen URL'yi buraya yapıştırın.</small>
+                </div>
+            </div>
+
+            <!-- Section: Live Stream -->
+            <section id="live-stream-section" class="active-section">
+                <div class="section-header">
+                    <h2>Gerçek Zamanlı Kamera Analizi</h2>
+                    <p>WebRTC ile tarayıcı kamerasından alınan görüntüler anlık olarak AWS Rekognition'a gönderilir.</p>
+                </div>
+                
+                <div class="camera-container">
+                    <div class="video-wrapper">
+                        <video id="videoElement" autoplay playsinline></video>
+                        <canvas id="canvasElement" style="display:none;"></canvas>
+                        <div class="overlay" id="videoOverlay">
+                            <button id="startBtn" class="btn primary-btn">Kamerayı Başlat</button>
+                            <button id="stopBtn" class="btn danger-btn hidden">Kamerayı Durdur</button>
+                        </div>
+                    </div>
+                    
+                    <div class="results-panel">
+                        <h3>Anlık Tespitler</h3>
+                        <div id="liveLabels" class="labels-container">
+                            <p class="empty-text">Kamera bekleniyor...</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section: VOD Upload -->
+            <section id="vod-section" class="hidden-section">
+                <div class="section-header">
+                    <h2>Video Dosyası Yükle (VOD)</h2>
+                    <p>S3'e video yükleyin ve asenkron Rekognition analizi başlatın.</p>
+                </div>
+
+                <div class="upload-container">
+                    <div class="drop-zone" id="dropZone">
+                        <div class="drop-icon">☁️</div>
+                        <p>Videoyu buraya sürükleyin veya <strong>tıklayıp seçin</strong></p>
+                        <input type="file" id="fileInput" accept="video/mp4" hidden />
+                    </div>
+                    
+                    <div id="uploadStatus" class="upload-status hidden">
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="progressFill"></div>
+                        </div>
+                        <p id="progressText">Yükleniyor... 0%</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section: History -->
+            <section id="history-section" class="hidden-section">
+                <div class="section-header">
+                    <h2>Analiz Geçmişi (DynamoDB)</h2>
+                    <button id="refreshBtn" class="btn secondary-btn">Yenile</button>
+                </div>
+
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Video ID</th>
+                                <th>Tarih</th>
+                                <th>Durum / Etiketler</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyTableBody">
+                            <tr>
+                                <td colspan="3" class="text-center">Kayıt bulunamadı.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+</body>
+</html>
